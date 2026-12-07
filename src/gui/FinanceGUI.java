@@ -11,6 +11,8 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Map;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import model.Transaction;
 import model.Income;
@@ -23,8 +25,12 @@ import storage.FileManager;
 
 public class FinanceGUI extends JFrame {
 
-    private final FinanceManager manager;
-    private final FileManager fileManager;
+    private static final long serialVersionUID = 1L;
+    private static final Logger LOGGER =
+        Logger.getLogger(FinanceGUI.class.getName());
+
+    private final transient FinanceManager manager;
+    private final transient FileManager fileManager;
 
     private JLabel incomeLabel;
     private JLabel expenseLabel;
@@ -41,6 +47,7 @@ public class FinanceGUI extends JFrame {
     private final Color GREEN = new Color(74, 222, 128);
     private final Color RED = new Color(251, 113, 133);
 
+    @SuppressWarnings("this-escape")
     public FinanceGUI(FinanceManager manager) {
 
         this.manager = manager;
@@ -131,6 +138,8 @@ public class FinanceGUI extends JFrame {
 
         tableModel = new DefaultTableModel(columns, 0) {
 
+            private static final long serialVersionUID = 1L;
+
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
@@ -171,6 +180,12 @@ public class FinanceGUI extends JFrame {
         // Colour-code transaction types and amounts
         DefaultTableCellRenderer renderer =
             new DefaultTableCellRenderer() {
+
+                private static final long serialVersionUID = 1L;
+
+                {
+                    putClientProperty("html.disable", Boolean.TRUE);
+                }
 
                 @Override
                 public Component getTableCellRendererComponent(
@@ -392,11 +407,18 @@ public class FinanceGUI extends JFrame {
 
         } catch (IOException ex) {
 
+            LOGGER.log(
+                Level.SEVERE,
+                "Failed to save transactions.",
+                ex
+            );
+
             JOptionPane.showMessageDialog(
                 this,
-                "Could not save transactions:\n"
-                    + ex.getMessage()
-                    + "\n\nYour changes were not applied.",
+                createSafeDialogMessage(
+                    "Could not save transactions due to a storage error."
+                        + "\n\nYour changes were not applied."
+                ),
                 "Saving Error",
                 JOptionPane.ERROR_MESSAGE
             );
@@ -605,8 +627,10 @@ public class FinanceGUI extends JFrame {
 
         int confirmation = JOptionPane.showConfirmDialog(
             this,
-            "Are you sure you want to delete: "
-                + description + "?",
+            createSafeDialogMessage(
+                "Are you sure you want to delete: "
+                    + description + "?"
+            ),
             "Confirm Deletion",
             JOptionPane.YES_NO_OPTION,
             JOptionPane.WARNING_MESSAGE
@@ -738,6 +762,20 @@ public class FinanceGUI extends JFrame {
         }
     }
 
+    // Render dialog text safely without Swing HTML interpretation
+    private JTextArea createSafeDialogMessage(String message) {
+
+        JTextArea area = new JTextArea(message);
+        area.setEditable(false);
+        area.setOpaque(false);
+        area.setBorder(null);
+        area.setLineWrap(true);
+        area.setWrapStyleWord(true);
+        area.setColumns(36);
+
+        return area;
+    }
+
     // Display validation error
     private void showValidationError(
         IllegalArgumentException ex
@@ -745,7 +783,7 @@ public class FinanceGUI extends JFrame {
 
         JOptionPane.showMessageDialog(
             this,
-            ex.getMessage(),
+            createSafeDialogMessage(ex.getMessage()),
             "Invalid Input",
             JOptionPane.ERROR_MESSAGE
         );

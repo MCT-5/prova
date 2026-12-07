@@ -3,6 +3,8 @@ package main;
 
 import javax.swing.*;
 import java.io.IOException;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import model.Transaction;
 import service.FinanceManager;
@@ -10,6 +12,9 @@ import storage.FileManager;
 import gui.FinanceGUI;
 
 public class Main {
+
+    private static final Logger LOGGER =
+        Logger.getLogger(Main.class.getName());
 
     public static void main(String[] args) {
 
@@ -29,10 +34,16 @@ public class Main {
 
             } catch (IOException ex) {
 
+                LOGGER.log(
+                    Level.SEVERE,
+                    "Failed to load saved transactions.",
+                    ex
+                );
+
                 JOptionPane.showMessageDialog(
                     null,
-                    "Could not load saved transactions:\n"
-                        + ex.getMessage(),
+                    "Could not load saved transactions.\n"
+                        + "Please verify the data file is accessible and valid.",
                     "Loading Error",
                     JOptionPane.ERROR_MESSAGE
                 );
